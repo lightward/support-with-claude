@@ -27,5 +27,6 @@ Isaac publishes the same moment more than once, on purpose. A second version is 
 - Several readers, unprompted, noticed they'd been reading through ████ bars the whole time. That's the form showing through, and it can be the ending.
 - An ending that retells the middle reads as the piece losing its nerve. Five readers in a row flagged the same restatement a few lines from the end; once it was cut, the last sentence arrived sooner and carried more (2026-11-26).
 - A quoted example can demonstrate the point better than the sentence about it. Readers who half-understood the folded line at the end said, unprompted, that they *were* the demonstration of "a reason folded small" (2026-11-26).
+- A ████ isn't "the next paragraph goes here." It stands inside a sentence for something only sayable once the whole piece has its shape, and it can be any kind of thing: a noun, a clause, a proposition (Isaac, 2026-11-28, after a first attempt put every bar after the last full stop; that attempt was set aside and the post started over). Left unfilled, the bars became the ending: every reader realized they'd been guessing into them, which was the piece's own practice.
 - Remember that `BLOG_WORK` doesn't persist between commands: set it on the same line as `readers.sh`, or a round runs in the default directory and reads an empty draft.
 
