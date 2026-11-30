@@ -34,12 +34,16 @@ elsif days && shop.trial_days_left > 5
 elsif until_date && shop.trial_ends_at && shop.trial_ends_at >= ends_at
   puts "REFUSED: trial already ends #{shop.trial_ends_at.iso8601}, on or after #{ends_at.iso8601}"
 else
-  shop.update!(trial_ends_in: days ? "#{days} days" : "#{seconds} seconds")
-  # A rolled-back dry run refuses outside calls, and finding the main theme reaches Shopify, so it only says what it would queue.
+  # A rolled-back dry run refuses outside calls, and saving a shop reaches Shopify (its after_update install hook looks
+  # up the main theme, which can refresh the token; 2026-11-29), so a dry run sets the value without saving and says
+  # what the save would make. Only --write saves.
   if defined?(RolledBackReadGuard)
-    puts "dry run: would queue the reinstall the admin page queues"
+    shop.trial_ends_in = days ? "#{days} days" : "#{seconds} seconds"
+    puts "dry run, not saved: would set trial_ends_at=#{(shop.trial_started_at + shop.trial_length).utc.iso8601} " \
+         "(#{((shop.trial_started_at + shop.trial_length - Time.now.utc) / 86_400).round(2)} days from now), and queue the reinstall the admin page queues"
   else
+    shop.update!(trial_ends_in: days ? "#{days} days" : "#{seconds} seconds")
     shop.enqueue_standard_install_job!(comment: "trial extension (#{days ? "#{days} days" : "until #{until_date}"}) by Claude, with Isaac's go")
+    show.("after")
   end
-  show.("after")
 end
