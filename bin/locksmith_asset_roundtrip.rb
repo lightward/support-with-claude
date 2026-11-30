@@ -1,7 +1,8 @@
 # Does one theme file survive Locksmith's install? Fetches the asset from Shopify, runs Locksmith's processing and
 # stripping on it in memory, and prints whether stripping gives the original back (the install's idempotence check,
-# liquid_assets_concern.rb), with the diffs when it doesn't. For "Failed to process <file>" on the installs page: the
-# stored install error keeps only that summary, not the diff (#121717). Prints theme code, the merchant's and not a
+# liquid_assets_concern.rb), with the diffs when it doesn't. "Failed to process <file>" on the installs page is any
+# exception for that file (its real error is in Rollbar with asset_key); this checks the one cause that's a
+# round-trip mismatch, whose diff the stored error doesn't keep (#121717). Prints theme code, the merchant's and not a
 # secret. Writes nothing; it needs a Shopify session, so it runs under the Shopify read guard:
 #   prod_read.sh locksmith bin/locksmith_asset_roundtrip.rb --shopify-read SHOP=<name>.myshopify.com KEY=sections/cart.liquid [THEME=<id>]
 # THEME defaults to the main theme. When a file can't round-trip, the shop's Liquid asset blocklist ("Liquid assets to
