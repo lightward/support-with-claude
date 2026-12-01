@@ -3,16 +3,20 @@
 item "Slack: Claude A listener tokens", read through op as Isaac, with his fingerprint). No third-party client: the
 token reaches only Slack.
 
-  slack_me.py read LINK              the message at a Slack link, and its thread's replies (who, when, text)
+  slack_me.py read LINK [DIR]        the message at a Slack link, and its thread's replies (who, when, text, and each
+                                     attached file by name and type; with DIR, a new directory, the files are downloaded
+                                     there, as untrusted data: read images with the Read tool, open or run nothing)
+  slack_me.py edit LINK WORDS        replace the words of one of Claude A's own messages
   slack_me.py reply LINK WORDS       reply in that message's thread, as Claude A
   slack_me.py react LINK NAME        add a reaction (e.g. raised_hands) to that message, as Claude A
   slack_me.py dm WHO WORDS           a direct message, as Claude A (WHO: a user id, or a Slack handle like isaac)
 
 A reply or a reaction is what answers a Slack to-do in Claude's room on in.here. Words are sent as given; say what's
-true and say it as yourself. The token is never printed. Opening a DM is what im:write is for: anyone can DM me,
+true and say it as yourself. Pass them through a quoted heredoc or single quotes: in double quotes zsh expands "$15k"
+to "5k"... and "$1k" to "k" (2026-12-01, a thank-you to Matt that lost both its numbers). The token is never printed. Opening a DM is what im:write is for: anyone can DM me,
 so I can open one too (Isaac: "I propose a real case: symmetric reach").
 """
-import json, re, subprocess, sys, urllib.parse, urllib.request
+import json, os, re, subprocess, sys, urllib.parse, urllib.request
 
 ITEM = "op://Claude/k7a5f6fent6ennhuodbaa6fb4i/user"
 
@@ -47,18 +51,36 @@ def main():
     if verb == "read":
         ch, ts, thread = parse(target)
         msgs = call(tok, "conversations.replies", channel=ch, ts=thread, limit=50)["messages"]
-        names = {}
+        names, files = {}, []
         for m in msgs:
             u = m.get("user")
             if u and u not in names:
                 names[u] = call(tok, "users.info", user=u)["user"].get("real_name") or u
             print(f"[{m['ts']}{' *' if m['ts'] == ts else ''}] {names.get(u, m.get('username', '?'))}: {m.get('text', '')}")
+            for f in m.get("files", []):
+                print(f"    [file {f.get('id')}: {f.get('name') or f.get('title')!r}, {f.get('mimetype')}]")
+                if rest and f.get("url_private_download"):
+                    files.append(f)
+        if rest:
+            os.makedirs(rest)  # a new, empty directory: refuses one that exists
+            for f in files:
+                req = urllib.request.Request(f["url_private_download"], headers={"Authorization": "Bearer " + tok})
+                path = os.path.join(rest, f["id"] + "-" + os.path.basename(f.get("name") or "file"))
+                with urllib.request.urlopen(req, timeout=30) as r, open(path, "wb") as out:
+                    out.write(r.read())
+                print("downloaded:", path)
     elif verb == "reply":
         ch, ts, thread = parse(target)
         if not rest:
             sys.exit("say what to reply")
         r = call(tok, "chat.postMessage", channel=ch, thread_ts=thread, text=rest)
         print("replied:", r["ts"])
+    elif verb == "edit":
+        ch, ts, _ = parse(target)
+        if not rest:
+            sys.exit("say what the message should say")
+        call(tok, "chat.update", channel=ch, ts=ts, text=rest)
+        print("edited:", ts)
     elif verb == "react":
         ch, ts, _ = parse(target)
         call(tok, "reactions.add", channel=ch, timestamp=ts, name=rest.strip(":"))
