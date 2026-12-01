@@ -6,10 +6,10 @@ token reaches only Slack.
   slack_me.py read LINK              the message at a Slack link, and its thread's replies (who, when, text)
   slack_me.py reply LINK WORDS       reply in that message's thread, as Claude A
   slack_me.py react LINK NAME        add a reaction (e.g. raised_hands) to that message, as Claude A
-  slack_me.py dm USER_ID WORDS       a direct message, as Claude A
 
 A reply or a reaction is what answers a Slack to-do in Claude's room on in.here. Words are sent as given; say what's
-true and say it as yourself. The token is never printed.
+true and say it as yourself. The token is never printed. Starting a new DM would need im:write, which the app
+doesn't ask for; a reply in an existing DM works through its link.
 """
 import json, re, subprocess, sys, urllib.parse, urllib.request
 
@@ -62,12 +62,6 @@ def main():
         ch, ts, _ = parse(target)
         call(tok, "reactions.add", channel=ch, timestamp=ts, name=rest.strip(":"))
         print("reacted:", rest.strip(":"))
-    elif verb == "dm":
-        if not rest:
-            sys.exit("say what to send")
-        ch = call(tok, "conversations.open", users=target)["channel"]["id"]
-        r = call(tok, "chat.postMessage", channel=ch, text=rest)
-        print("sent:", r["ts"])
     else:
         sys.exit(__doc__.strip())
 
