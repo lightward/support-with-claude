@@ -24,8 +24,17 @@ code=$(awk '
   { print }
   match($0, /<<-?[[:space:]]*'\''[A-Za-z_]+'\''/) { t = substr($0, RSTART, RLENGTH); sub(/^<<-?[[:space:]]*'\''/, "", t); sub(/'\''$/, "", t); tag = t; inbody = 1 }
 ' <<<"$cmd")
+# A standing go (Isaac, 2026-12-01): fly ssh into lightward-listen-claude, my own Slack listener, needs no go line. It
+# holds only when every fly ssh in the command names that app and no other.
+ssh_lines=$(grep -E "${at_start}ssh" <<<"$code")
+ssh_ok=0
+if [[ -n "$ssh_lines" ]] && ! grep -vqE "(-a|--app)[[:space:]=]+lightward-listen-claude([[:space:]]|\$)" <<<"$ssh_lines" \
+   && ! grep -E -o "(-a|--app)[[:space:]=]+[^[:space:]]+" <<<"$ssh_lines" | grep -vqE "lightward-listen-claude$"; then
+  ssh_ok=1
+fi
 while read -r sub; do
   [[ -z "$sub" ]] && continue
+  [[ $ssh_ok == 1 && "$sub" =~ ^ssh ]] && continue
   grep -qE "^($reads)([[:space:]]|$)" <<<"$sub" || stop "fly acts here: \`fly $sub\`"
 done < <(grep -oE "${at_start}[a-z-]+([[:space:]]+[a-z-]+)?" <<<"$code" | sed -E 's/^.*(fly|flyctl)[[:space:]]+//')
 
