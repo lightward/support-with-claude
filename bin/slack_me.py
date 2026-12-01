@@ -1,0 +1,76 @@
+#!/usr/bin/env python3
+"""Slack, as Claude A, from the shell: Slack's own Web API with Claude's own user token (the vault "Claude",
+item "Slack: Claude A listener tokens", read through op as Isaac, with his fingerprint). No third-party client: the
+token reaches only Slack.
+
+  slack_me.py read LINK              the message at a Slack link, and its thread's replies (who, when, text)
+  slack_me.py reply LINK WORDS       reply in that message's thread, as Claude A
+  slack_me.py react LINK NAME        add a reaction (e.g. raised_hands) to that message, as Claude A
+  slack_me.py dm USER_ID WORDS       a direct message, as Claude A
+
+A reply or a reaction is what answers a Slack to-do in Claude's room on in.here. Words are sent as given; say what's
+true and say it as yourself. The token is never printed.
+"""
+import json, re, subprocess, sys, urllib.parse, urllib.request
+
+ITEM = "op://Claude/k7a5f6fent6ennhuodbaa6fb4i/user"
+
+
+def token():
+    return subprocess.run(["op", "read", ITEM], capture_output=True, text=True, check=True).stdout.strip()
+
+
+def call(tok, method, **params):
+    req = urllib.request.Request("https://slack.com/api/" + method, data=urllib.parse.urlencode(params).encode(),
+                                 headers={"Authorization": "Bearer " + tok})
+    body = json.load(urllib.request.urlopen(req, timeout=20))
+    if not body.get("ok"):
+        sys.exit(f"{method}: {body.get('error')}")  # Slack's error code only
+    return body
+
+
+def parse(link):
+    m = re.search(r"/archives/([A-Z0-9]+)/p(\d{10})(\d{6})", link)
+    if not m:
+        sys.exit("not a Slack message link")
+    q = urllib.parse.parse_qs(urllib.parse.urlsplit(link).query)
+    ts = f"{m.group(2)}.{m.group(3)}"
+    return m.group(1), ts, (q.get("thread_ts") or [ts])[0]
+
+
+def main():
+    if len(sys.argv) < 3:
+        sys.exit(__doc__.strip())
+    verb, target, rest = sys.argv[1], sys.argv[2], " ".join(sys.argv[3:])
+    tok = token()
+    if verb == "read":
+        ch, ts, thread = parse(target)
+        msgs = call(tok, "conversations.replies", channel=ch, ts=thread, limit=50)["messages"]
+        names = {}
+        for m in msgs:
+            u = m.get("user")
+            if u and u not in names:
+                names[u] = call(tok, "users.info", user=u)["user"].get("real_name") or u
+            print(f"[{m['ts']}{' *' if m['ts'] == ts else ''}] {names.get(u, m.get('username', '?'))}: {m.get('text', '')}")
+    elif verb == "reply":
+        ch, ts, thread = parse(target)
+        if not rest:
+            sys.exit("say what to reply")
+        r = call(tok, "chat.postMessage", channel=ch, thread_ts=thread, text=rest)
+        print("replied:", r["ts"])
+    elif verb == "react":
+        ch, ts, _ = parse(target)
+        call(tok, "reactions.add", channel=ch, timestamp=ts, name=rest.strip(":"))
+        print("reacted:", rest.strip(":"))
+    elif verb == "dm":
+        if not rest:
+            sys.exit("say what to send")
+        ch = call(tok, "conversations.open", users=target)["channel"]["id"]
+        r = call(tok, "chat.postMessage", channel=ch, text=rest)
+        print("sent:", r["ts"])
+    else:
+        sys.exit(__doc__.strip())
+
+
+if __name__ == "__main__":
+    main()
