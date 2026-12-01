@@ -17,12 +17,16 @@ show.("before")
 if shop.subscriber?
   puts "REFUSED: shop has a subscription; nothing to extend"
 else
-  shop.update!(trial_ends_in: "100 years")
-  # A rolled-back dry run refuses outside calls, and finding the main theme reaches Shopify, so it only says what it would queue.
+  # A rolled-back dry run refuses outside calls, and saving a shop reaches Shopify (its after_update install hook looks
+  # up the main theme, which can refresh the token; 2026-11-29), so a dry run sets the value without saving and says
+  # what the save would make. Only --write saves.
   if defined?(RolledBackReadGuard)
-    puts "dry run: would queue the reinstall the admin page queues"
+    shop.trial_ends_in = "100 years"
+    puts "dry run, not saved: would set trial_ends_at=#{(shop.trial_started_at + shop.trial_length).utc.iso8601}, " \
+         "and queue the reinstall the admin page queues"
   else
+    shop.update!(trial_ends_in: "100 years")
     shop.enqueue_standard_install_job!(comment: "development store trial (100 years) by Claude, with Isaac's go")
+    show.("after")
   end
-  show.("after")
 end
