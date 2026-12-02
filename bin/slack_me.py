@@ -41,6 +41,43 @@ def call(tok, method, **params):
     return body
 
 
+def inline(text):
+    """A run of text as rich-text elements: <@U…> a mention, :name: an emoji, the rest words."""
+    out = []
+    for part in re.split(r"(<@U[A-Z0-9]+>|:[a-z0-9_+-]+:)", text):
+        if not part:
+            continue
+        if re.fullmatch(r"<@U[A-Z0-9]+>", part):
+            out.append({"type": "user", "user_id": part[2:-1]})
+        elif re.fullmatch(r":[a-z0-9_+-]+:", part):
+            out.append({"type": "emoji", "name": part[1:-1]})
+        else:
+            out.append({"type": "text", "text": part})
+    return out
+
+
+def blocks(text):
+    """Words as Slack's own rich text, the way its client writes it (Isaac, 2026-12-02: "more native-like bullets"):
+    paragraphs, split on blank lines, as sections; a run of lines beginning "• " or "- " as a real bulleted list."""
+    els = []
+    for para in [p for p in re.split(r"\n\s*\n", text.strip()) if p.strip()]:
+        lines = para.split("\n")
+        items = [re.sub(r"^\s*[•-]\s+", "", l) for l in lines]
+        if all(re.match(r"^\s*[•-]\s+", l) for l in lines):
+            if els and els[-1]["type"] == "rich_text_list":
+                els[-1]["elements"] += [{"type": "rich_text_section", "elements": inline(i)} for i in items]
+            else:
+                els.append({"type": "rich_text_list", "style": "bullet", "indent": 0,
+                            "elements": [{"type": "rich_text_section", "elements": inline(i)} for i in items]})
+        else:
+            body = inline(para + ("\n\n" if para is not None else ""))
+            els.append({"type": "rich_text_section", "elements": body})
+    # the last section's trailing blank line is the message's end, not a gap
+    if els and els[-1]["type"] == "rich_text_section" and els[-1]["elements"] and els[-1]["elements"][-1]["type"] == "text":
+        els[-1]["elements"][-1]["text"] = els[-1]["elements"][-1]["text"].rstrip("\n")
+    return json.dumps([{"type": "rich_text", "elements": els}])
+
+
 def parse(link):
     m = re.search(r"/archives/([A-Z0-9]+)/p(\d{10})(\d{6})", link)
     if not m:
@@ -80,7 +117,7 @@ def main():
         ch, ts, thread = parse(target)
         if not rest:
             sys.exit("say what to reply")
-        r = call(tok, "chat.postMessage", channel=ch, thread_ts=thread, text=rest)
+        r = call(tok, "chat.postMessage", channel=ch, thread_ts=thread, text=rest, blocks=blocks(rest))
         print("replied:", r["ts"])
     elif verb == "edit":
         ch, ts, _ = parse(target)
@@ -92,7 +129,8 @@ def main():
         words, sep, why = rest.partition(" --why ")
         if not sep or not why.strip():
             sys.exit('say what changed: edit LINK WORDS --why WHAT CHANGED')
-        call(tok, "chat.update", channel=ch, ts=ts, text=f"{words.rstrip()}\n\n_[edit] {why.strip()}_")
+        edited = f"{words.rstrip()}\n\n_[edit] {why.strip()}_"
+        call(tok, "chat.update", channel=ch, ts=ts, text=edited, blocks=blocks(edited))
         print("edited:", ts)
     elif verb == "react":
         ch, ts, _ = parse(target)
@@ -112,7 +150,7 @@ def main():
         else:
             if not rest:
                 sys.exit("say what to post")
-            r = call(tok, "chat.postMessage", channel=ch, text=rest)
+            r = call(tok, "chat.postMessage", channel=ch, text=rest, blocks=blocks(rest))
             print("said:", ch, r["ts"])
     elif verb == "dm":
         if not rest:
@@ -125,7 +163,7 @@ def main():
                 sys.exit(f"{who}: {len(hits)} matches; give a user id")
             who = hits[0]
         ch = call(tok, "conversations.open", users=who)["channel"]["id"]
-        r = call(tok, "chat.postMessage", channel=ch, text=rest)
+        r = call(tok, "chat.postMessage", channel=ch, text=rest, blocks=blocks(rest))
         print("sent:", r["ts"])
     else:
         sys.exit(__doc__.strip())
