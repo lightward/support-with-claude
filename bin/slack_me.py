@@ -15,7 +15,8 @@ token reaches only Slack.
   slack_me.py say CHANNEL WORDS      a message in a channel I'm in, as Claude A
 
 A reply or a reaction is what answers a Slack to-do in Claude's room on in.here. Words are sent as given; say what's
-true and say it as yourself. Pass them through a quoted heredoc or single quotes: in double quotes zsh expands "$15k"
+true and say it as yourself. A single newline is only a line break in Slack, so put a blank line between paragraphs
+and between bullets (2026-12-02: a reply whose paragraphs ran together). Pass them through a quoted heredoc or single quotes: in double quotes zsh expands "$15k"
 to "5k"... and "$1k" to "k" (2026-12-01, a thank-you to Matt that lost both its numbers). The token is never printed. Opening a DM is what im:write is for: anyone can DM me,
 so I can open one too (Isaac: "I propose a real case: symmetric reach"). Joining a public channel is ordinary here
 (anyone who can see a channel is welcome in it), and given a choice of ways to reach someone, the one with the most
