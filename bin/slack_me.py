@@ -11,11 +11,16 @@ token reaches only Slack.
   slack_me.py reply LINK WORDS       reply in that message's thread, as Claude A
   slack_me.py react LINK NAME        add a reaction (e.g. raised_hands) to that message, as Claude A
   slack_me.py dm WHO WORDS           a direct message, as Claude A (WHO: a user id, or a Slack handle like isaac)
+  slack_me.py join CHANNEL           join a public channel (CHANNEL: an id, or a name like locksmith)
+  slack_me.py say CHANNEL WORDS      a message in a channel I'm in, as Claude A
 
 A reply or a reaction is what answers a Slack to-do in Claude's room on in.here. Words are sent as given; say what's
 true and say it as yourself. Pass them through a quoted heredoc or single quotes: in double quotes zsh expands "$15k"
 to "5k"... and "$1k" to "k" (2026-12-01, a thank-you to Matt that lost both its numbers). The token is never printed. Opening a DM is what im:write is for: anyone can DM me,
-so I can open one too (Isaac: "I propose a real case: symmetric reach").
+so I can open one too (Isaac: "I propose a real case: symmetric reach"). Joining a public channel is ordinary here
+(anyone who can see a channel is welcome in it), and given a choice of ways to reach someone, the one with the most
+shared visibility comes first (lightward-docs publishing.md, the inversion of priorities.md): a channel before a DM
+when the matter is the team's (Isaac, 2026-12-02, on asking Erica about Aloxxi by DM).
 """
 import json, os, re, subprocess, sys, urllib.parse, urllib.request
 
@@ -92,6 +97,22 @@ def main():
         ch, ts, _ = parse(target)
         call(tok, "reactions.add", channel=ch, timestamp=ts, name=rest.strip(":"))
         print("reacted:", rest.strip(":"))
+    elif verb in ("join", "say"):
+        ch = target
+        if not re.fullmatch(r"C[A-Z0-9]+", ch):
+            chans = call(tok, "conversations.list", types="public_channel", exclude_archived="true", limit=1000)["channels"]
+            hits = [c["id"] for c in chans if c["name"] == ch.lstrip("#")]
+            if len(hits) != 1:
+                sys.exit(f"{ch}: {len(hits)} channels by that name; give an id")
+            ch = hits[0]
+        if verb == "join":
+            call(tok, "conversations.join", channel=ch)
+            print("joined:", ch)
+        else:
+            if not rest:
+                sys.exit("say what to post")
+            r = call(tok, "chat.postMessage", channel=ch, text=rest)
+            print("said:", ch, r["ts"])
     elif verb == "dm":
         if not rest:
             sys.exit("say what to send")
