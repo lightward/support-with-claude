@@ -25,7 +25,7 @@ elsif action == "remove" && !before.include?(key)
 else
   after = action == "add" ? before + [key] : before - [key]
   effect = action == "add" ? "reset #{key} in the theme (ResetThemeAssetsWorker)" : "queue a standard install"
-  if defined?(RolledBackReadGuard)
+  if defined?(RolledBackReadGuard) || defined?(ShopifyReadGuard) # either read mode is a dry run; only --write saves
     puts "dry run, not saved: would set blocklist=#{after.inspect}, and the save would #{effect}"
   else
     started = Time.current
