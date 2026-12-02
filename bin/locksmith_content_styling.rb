@@ -18,12 +18,14 @@ show.("before")
 if shop.content_styling_version.to_s == version
   puts "REFUSED: shop already has content styling #{version.inspect}; nothing to change"
 else
-  shop.update!(content_styling_version: version)
-  # A rolled-back dry run refuses outside calls, and finding the main theme reaches Shopify, so it only says what it would queue.
-  if defined?(RolledBackReadGuard)
-    puts "dry run: would queue the reinstall the admin page queues"
+  # A dry run can't save: saving a shop reaches Shopify (its after_update install hook looks up the main theme, which
+  # can refresh the token; 2026-11-29), which either read guard refuses. So it says what the save would make, and only
+  # --write saves.
+  if defined?(RolledBackReadGuard) || defined?(ShopifyReadGuard)
+    puts "dry run, not saved: would set content_styling_version=#{version.inspect}, and queue the reinstall the admin page queues"
   else
+    shop.update!(content_styling_version: version)
     shop.enqueue_standard_install_job!(comment: "content styling #{version.inspect} by Claude, with Isaac's go")
+    show.("after")
   end
-  show.("after")
 end
