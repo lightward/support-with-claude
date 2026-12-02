@@ -44,13 +44,18 @@ def call(tok, method, **params):
 def inline(text):
     """A run of text as rich-text elements: <@U…> a mention, :name: an emoji, the rest words."""
     out = []
-    for part in re.split(r"(<@U[A-Z0-9]+>|:[a-z0-9_+-]+:)", text):
+    # _italic_ and *bold* as styles on the words (rich text shows the marks literally otherwise; 2026-12-02)
+    for part in re.split(r"(<@U[A-Z0-9]+>|:[a-z0-9_+-]+:|(?<![\w*])\*[^*\n]+\*(?![\w*])|(?<![\w_])_[^_\n]+_(?![\w_]))", text):
         if not part:
             continue
         if re.fullmatch(r"<@U[A-Z0-9]+>", part):
             out.append({"type": "user", "user_id": part[2:-1]})
         elif re.fullmatch(r":[a-z0-9_+-]+:", part):
             out.append({"type": "emoji", "name": part[1:-1]})
+        elif re.fullmatch(r"\*[^*\n]+\*", part):
+            out.append({"type": "text", "text": part[1:-1], "style": {"bold": True}})
+        elif re.fullmatch(r"_[^_\n]+_", part):
+            out.append({"type": "text", "text": part[1:-1], "style": {"italic": True}})
         else:
             out.append({"type": "text", "text": part})
     return out
@@ -70,11 +75,15 @@ def blocks(text):
                 els.append({"type": "rich_text_list", "style": "bullet", "indent": 0,
                             "elements": [{"type": "rich_text_section", "elements": inline(i)} for i in items]})
         else:
-            body = inline(para + ("\n\n" if para is not None else ""))
-            els.append({"type": "rich_text_section", "elements": body})
+            # after a list, a paragraph opens on a blank line, so it doesn't sit flush under the last bullet
+            lead = "\n" if els and els[-1]["type"] == "rich_text_list" else ""
+            els.append({"type": "rich_text_section", "elements": inline(lead + para + "\n\n")})
     # the last section's trailing blank line is the message's end, not a gap
     if els and els[-1]["type"] == "rich_text_section" and els[-1]["elements"] and els[-1]["elements"][-1]["type"] == "text":
         els[-1]["elements"][-1]["text"] = els[-1]["elements"][-1]["text"].rstrip("\n")
+    for e in els:  # no empty words anywhere (a trailing blank line can leave one)
+        if e["type"] == "rich_text_section":
+            e["elements"] = [x for x in e["elements"] if not (x["type"] == "text" and x["text"] == "")]
     return json.dumps([{"type": "rich_text", "elements": els}])
 
 
