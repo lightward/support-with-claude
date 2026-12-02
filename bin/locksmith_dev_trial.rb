@@ -20,7 +20,7 @@ else
   # A rolled-back dry run refuses outside calls, and saving a shop reaches Shopify (its after_update install hook looks
   # up the main theme, which can refresh the token; 2026-11-29), so a dry run sets the value without saving and says
   # what the save would make. Only --write saves.
-  if defined?(RolledBackReadGuard)
+  if defined?(RolledBackReadGuard) || defined?(ShopifyReadGuard)
     shop.trial_ends_in = "100 years"
     puts "dry run, not saved: would set trial_ends_at=#{(shop.trial_started_at + shop.trial_length).utc.iso8601}, " \
          "and queue the reinstall the admin page queues"
