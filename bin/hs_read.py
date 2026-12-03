@@ -194,9 +194,20 @@ def show_queue():
                 waiting = f"we replied last {last['createdAt'][:16]}"
             else:
                 waiting = "nothing said yet"
+            # a draft older than the latest thing said isn't someone mid-reply: it was written before the conversation
+            # moved on (#121717: Matt's draft predated two of his own replies and Katie's newest message, and "draft
+            # waiting (Matt)" read as Matt being on it). Say which kind each is, by age, not by presence.
             if drafts:
-                authors = sorted({(d.get("createdBy") or {}).get("first") or "?" for d in drafts})
-                waiting += f", {len(drafts)} draft(s) waiting ({', '.join(authors)})"
+                cutoff = last["createdAt"] if last else ""
+                fresh = [d for d in drafts if d["createdAt"] > cutoff]
+                stale = [d for d in drafts if d["createdAt"] <= cutoff]
+                who = lambda ds: ", ".join(sorted({(d.get("createdBy") or {}).get("first") or "?" for d in ds}))
+                if fresh:
+                    waiting += f", {len(fresh)} draft(s) waiting ({who(fresh)})"
+                if stale:
+                    newest = max(d["createdAt"] for d in stale)[:16]
+                    waiting += (f", {len(stale)} STALE draft(s) ({who(stale)}, newest {newest}, "
+                                f"from before the latest message: not a reply in progress)")
             print(f"  #{c['number']} {c['id']} {c['status']:<7} {(c['primaryCustomer'] or {}).get('email')} "
                   f"| {(c.get('subject') or '(no subject)')[:60]} | {waiting}")
 
