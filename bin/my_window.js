@@ -1,5 +1,5 @@
 // Claude A's own Chrome window, driven over its debugging port: the moves 2026-12-01 kept rediscovering in thirty
-// throwaway scripts. Start the window first (it stays open on Isaac's screen; say so before it opens):
+// throwaway scripts. Start the window first (it opens on Isaac's screen, which costs him nothing: Isaac, 2026-12-05):
 //   "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --user-data-dir=$HOME/dev/support-with-claude/claude-browser-profile \
 //     --remote-debugging-port=9334 --no-first-run --no-default-browser-check
 //
