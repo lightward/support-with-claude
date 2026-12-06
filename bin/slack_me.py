@@ -45,11 +45,14 @@ def call(tok, method, **params):
 def inline(text):
     """A run of text as rich-text elements: <@U…> a mention, :name: an emoji, the rest words."""
     out = []
-    # _italic_ and *bold* as styles on the words (rich text shows the marks literally otherwise; 2026-12-02)
-    for part in re.split(r"(<@U[A-Z0-9]+>|:[a-z0-9_+-]+:|(?<![\w*])\*[^*\n]+\*(?![\w*])|(?<![\w_])_[^_\n]+_(?![\w_]))", text):
+    # _italic_, *bold* and `code` as styles on the words (rich text shows the marks literally otherwise; 2026-12-02,
+    # `code` 2026-12-06). Code goes first in the split, so nothing inside backticks is read as a mention, emoji or style.
+    for part in re.split(r"(`[^`\n]+`|<@U[A-Z0-9]+>|:[a-z0-9_+-]+:|(?<![\w*])\*[^*\n]+\*(?![\w*])|(?<![\w_])_[^_\n]+_(?![\w_]))", text):
         if not part:
             continue
-        if re.fullmatch(r"<@U[A-Z0-9]+>", part):
+        if re.fullmatch(r"`[^`\n]+`", part):
+            out.append({"type": "text", "text": part[1:-1], "style": {"code": True}})
+        elif re.fullmatch(r"<@U[A-Z0-9]+>", part):
             out.append({"type": "user", "user_id": part[2:-1]})
         elif re.fullmatch(r":[a-z0-9_+-]+:", part):
             out.append({"type": "emoji", "name": part[1:-1]})
