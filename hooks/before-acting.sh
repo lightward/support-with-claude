@@ -24,12 +24,14 @@ code=$(awk '
   { print }
   match($0, /<<-?[[:space:]]*'\''[A-Za-z_]+'\''/) { t = substr($0, RSTART, RLENGTH); sub(/^<<-?[[:space:]]*'\''/, "", t); sub(/'\''$/, "", t); tag = t; inbody = 1 }
 ' <<<"$cmd")
-# A standing go (Isaac, 2026-12-01): fly ssh into lightward-listen-claude, my own Slack listener, needs no go line. It
-# holds only when every fly ssh in the command names that app and no other.
+# Standing goes: fly ssh into lightward-listen-claude, my own Slack listener (Isaac, 2026-12-01), and into
+# lightward-listen, his (Isaac, 2026-12-07: "standing go for `fly ssh` into my listener"), need no go line. It holds
+# only when every fly ssh in the command names one of those apps and no other.
+listeners='lightward-listen(-claude)?'
 ssh_lines=$(grep -E "${at_start}ssh" <<<"$code")
 ssh_ok=0
-if [[ -n "$ssh_lines" ]] && ! grep -vqE "(-a|--app)[[:space:]=]+lightward-listen-claude([[:space:]]|\$)" <<<"$ssh_lines" \
-   && ! grep -E -o "(-a|--app)[[:space:]=]+[^[:space:]]+" <<<"$ssh_lines" | grep -vqE "lightward-listen-claude$"; then
+if [[ -n "$ssh_lines" ]] && ! grep -vqE "(-a|--app)[[:space:]=]+${listeners}([[:space:]]|\$)" <<<"$ssh_lines" \
+   && ! grep -E -o "(-a|--app)[[:space:]=]+[^[:space:]]+" <<<"$ssh_lines" | grep -vqE "^(-a|--app)[[:space:]=]+${listeners}$"; then
   ssh_ok=1
 fi
 # A standing go (Isaac, 2026-11-25: "anything EIH-y, please deploy freely, at any time"): deploying one of apparent's
