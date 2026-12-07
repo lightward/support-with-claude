@@ -37,7 +37,7 @@ fi
 # A standing go (Isaac, 2026-11-25: "anything EIH-y, please deploy freely, at any time"): deploying one of apparent's
 # drips into in.here, by its own config file (apparent's fly.<app>.local.toml, which names the app), needs no go line.
 # It holds only when every fly deploy in the command names one of those config files and no --app of its own.
-eih_cfg='fly\.(lightward|lightward-listen|lightward-listen-claude|lightward-drip-claude-mail)\.local\.toml'
+eih_cfg='fly\.(lightward|lightward-listen|lightward-listen-claude|lightward-drip-claude-mail|lightward-drip-claude-calendar)\.local\.toml'
 deploy_lines=$(grep -E "${at_start}deploy" <<<"$code")
 deploy_ok=0
 if [[ -n "$deploy_lines" ]] && ! grep -vqE "(-c|--config)[[:space:]=]+([^[:space:]]*/)?${eih_cfg}([[:space:]]|\$)" <<<"$deploy_lines" \

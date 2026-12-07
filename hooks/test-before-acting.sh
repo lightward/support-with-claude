@@ -26,6 +26,7 @@ t deny "fly ssh naming a listener and another app" 'flyctl ssh console -a lightw
 t deny "fly ssh into a listener lookalike" 'flyctl ssh console -a lightward-listen-x'
 t pass "deploy an EIH drip by its config (standing go)" 'flyctl deploy -c fly.lightward-listen.local.toml --remote-only'
 t pass "deploy the helpscout drip by path" 'cd ~/dev/apparent && fly deploy --config ~/dev/apparent/fly.lightward.local.toml'
+t pass "deploy the calendar drip by its config" 'flyctl deploy -c fly.lightward-drip-claude-calendar.local.toml --remote-only'
 t deny "deploy an EIH config with an --app override" 'flyctl deploy -c fly.lightward-listen.local.toml -a locksmith-api-production'
 t deny "deploy a lookalike config" 'flyctl deploy -c fly.lightward-listen.local.toml.bak'
 t deny "deploy with no config" 'flyctl deploy --remote-only'
