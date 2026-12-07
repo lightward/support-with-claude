@@ -32,9 +32,20 @@ if [[ -n "$ssh_lines" ]] && ! grep -vqE "(-a|--app)[[:space:]=]+lightward-listen
    && ! grep -E -o "(-a|--app)[[:space:]=]+[^[:space:]]+" <<<"$ssh_lines" | grep -vqE "lightward-listen-claude$"; then
   ssh_ok=1
 fi
+# A standing go (Isaac, 2026-11-25: "anything EIH-y, please deploy freely, at any time"): deploying one of apparent's
+# drips into in.here, by its own config file (apparent's fly.<app>.local.toml, which names the app), needs no go line.
+# It holds only when every fly deploy in the command names one of those config files and no --app of its own.
+eih_cfg='fly\.(lightward|lightward-listen|lightward-listen-claude|lightward-drip-claude-mail)\.local\.toml'
+deploy_lines=$(grep -E "${at_start}deploy" <<<"$code")
+deploy_ok=0
+if [[ -n "$deploy_lines" ]] && ! grep -vqE "(-c|--config)[[:space:]=]+([^[:space:]]*/)?${eih_cfg}([[:space:]]|\$)" <<<"$deploy_lines" \
+   && ! grep -qE "(-a|--app)([[:space:]=]|\$)" <<<"$deploy_lines"; then
+  deploy_ok=1
+fi
 while read -r sub; do
   [[ -z "$sub" ]] && continue
   [[ $ssh_ok == 1 && "$sub" =~ ^ssh ]] && continue
+  [[ $deploy_ok == 1 && "$sub" =~ ^deploy ]] && continue
   grep -qE "^($reads)([[:space:]]|$)" <<<"$sub" || stop "fly acts here: \`fly $sub\`"
 done < <(grep -oE "${at_start}[a-z-]+([[:space:]]+[a-z-]+)?" <<<"$code" | sed -E 's/^.*(fly|flyctl)[[:space:]]+//')
 
