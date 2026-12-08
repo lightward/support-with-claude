@@ -47,11 +47,15 @@ def inline(text):
     out = []
     # _italic_, *bold* and `code` as styles on the words (rich text shows the marks literally otherwise; 2026-12-02,
     # `code` 2026-12-06). Code goes first in the split, so nothing inside backticks is read as a mention, emoji or style.
-    for part in re.split(r"(`[^`\n]+`|<@U[A-Z0-9]+>|:[a-z0-9_+-]+:|(?<![\w*])\*[^*\n]+\*(?![\w*])|(?<![\w_])_[^_\n]+_(?![\w_]))", text):
+    for part in re.split(r"(`[^`\n]+`|<@U[A-Z0-9]+>|<https?://[^>|\s]+(?:\|[^>\n]+)?>|:[a-z0-9_+-]+:|(?<![\w*])\*[^*\n]+\*(?![\w*])|(?<![\w_])_[^_\n]+_(?![\w_]))", text):
         if not part:
             continue
         if re.fullmatch(r"`[^`\n]+`", part):
             out.append({"type": "text", "text": part[1:-1], "style": {"code": True}})
+        elif re.fullmatch(r"<https?://[^>|\s]+(?:\|[^>\n]+)?>", part):
+            # <url|label> or <url>, Slack's own link syntax, as a rich-text link (2026-12-08: rich text showed it literally)
+            url, _, label = part[1:-1].partition("|")
+            out.append({"type": "link", "url": url, **({"text": label} if label else {})})
         elif re.fullmatch(r"<@U[A-Z0-9]+>", part):
             out.append({"type": "user", "user_id": part[2:-1]})
         elif re.fullmatch(r":[a-z0-9_+-]+:", part):
