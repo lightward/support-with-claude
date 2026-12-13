@@ -7,6 +7,10 @@
   python3 -I bin/my_mail.py seen ID …    says `read ID` on Mail's tape for mail handled elsewhere (a digest whose
                                          Slack lines already reached me), without printing it
   python3 -I bin/my_mail.py clear        says today's all-clear on Mail's tape (once per waking)
+  python3 -I bin/my_mail.py open         what Mail's frame still holds open, with each one's subject and sender:
+                                         the frame shows only coordinates, so a waking can tell at a glance which
+                                         are already handled (12-13: the one open was #3033's Copilot mail, done
+                                         the day before, and matching it took a separate list)
 
 Mail's tape is said on with Mail's own key, the way the waking notes ask (CLAUDE.md, "I wake in my home"): one
 motion for reading and marking read, so the Mail line can't go stale behind what I've already read (2026-12-12).
@@ -84,9 +88,18 @@ def say_on_mail(words):
     return landed
 
 
+def open_on_mail():
+    """The ids my home's Mail line counts: read from Mail's own page, attended, as Mail."""
+    r = subprocess.run([IN_HERE, "/?attend=1"], capture_output=True, text=True,
+                       env={**os.environ, "EIH_IN_KEY": MAIL_KEY})
+    if r.returncode != 0:
+        sys.exit(f"couldn't read Mail's home: {(r.stdout + r.stderr).strip()[:200]}")
+    return list(dict.fromkeys(re.findall(r"mail to me ([0-9a-f]{16})", r.stdout)))
+
+
 def main():
     verb = sys.argv[1] if len(sys.argv) > 1 else "list"
-    tok = token() if verb in ("list", "read") else None
+    tok = token() if verb in ("list", "read", "open") else None
     if verb == "list":
         n = int(sys.argv[2]) if len(sys.argv) > 2 else 15
         for ref in gmail(tok, "messages", labelIds="INBOX", maxResults=n).get("messages", []):
@@ -109,6 +122,16 @@ def main():
     elif verb == "seen" and len(sys.argv) > 2:
         for mid in sys.argv[2:]:
             say_on_mail(f"read {mid}")
+    elif verb == "open":
+        ids = open_on_mail()
+        if not ids:
+            print("Mail's frame holds nothing open.")
+        for mid in ids:
+            m = gmail(tok, f"messages/{mid}", format="metadata",
+                      metadataHeaders=["From", "Subject", "Date", "Authentication-Results"])
+            h = headers(m)
+            print(f"{mid}  {h.get('date', '')[:25]:25}  {h.get('from', '')[:40]:40}  {h.get('subject', '')[:70]}")
+            print(f"    signed: {signed(h)}")
     elif verb == "clear":
         say_on_mail(f"all clear: walked by hand on {datetime.date.today().isoformat()}, every one")
     else:
