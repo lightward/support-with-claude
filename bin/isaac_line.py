@@ -37,4 +37,18 @@ else:
 if len(sys.argv) > 1:
     parts.append(f"window: {sys.argv[1]}")
 
-print("from Isaac's side · " + " · ".join(parts))
+# Claude's own home, fresh at the handshake (Isaac, the same hour: "would you like to use me to see more of your own
+# home at every handshake?"): each frame or seat line that says it holds something open or waiting, by its own words
+home = []
+h = subprocess.run([f"{EIH}/bin/in-here", "/"], capture_output=True, text=True)
+for l in h.stdout.splitlines():
+    if m := re.match(r"^\s+- (?:\[)?([^\]·]+?)(?:\]\([^)]*\))? · .*?· (\d+) open$", l):
+        home.append(f"{m.group(1).strip()} {m.group(2)} open")
+    elif m := re.match(r"^\s+- \[([^\]]+)\]\([^)]*\) · you wear it · (\d+) waiting on it(?: · ([^:]+): (\d+) open)?$", l):
+        home.append(f"{m.group(1)} {m.group(2)} waiting")
+        if m.group(3): home.append(f"{m.group(3)} {m.group(4)} open")
+    elif m := re.match(r"^\s+- \[([^\]]+)\]\([^)]*\) · you wear it · nothing waiting on it · ([^:]+): (\d+) open$", l):
+        home.append(f"{m.group(2)} {m.group(3)} open")
+line = "from Isaac's side · " + " · ".join(parts)
+line += "\nyour home, as of this handshake · " + (" · ".join(home) if home else "nothing open" if h.returncode == 0 else "couldn't read it")
+print(line)
