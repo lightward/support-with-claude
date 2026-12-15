@@ -112,7 +112,7 @@ def main():
     if verb == "read":
         ch, ts, thread = parse(target)
         msgs = call(tok, "conversations.replies", channel=ch, ts=thread, limit=50)["messages"]
-        names, files = {}, []
+        names, files, files_seen = {}, [], 0
         for m in msgs:
             u = m.get("user")
             if u and u not in names:
@@ -128,9 +128,14 @@ def main():
                     who.append(names[ru])
                 print(f"    [:{rx['name']}: ×{rx.get('count', len(who))} from {', '.join(who)}]")
             for f in m.get("files", []):
+                files_seen += 1
                 print(f"    [file {f.get('id')}: {f.get('name') or f.get('title')!r}, {f.get('mimetype')}]")
                 if rest and f.get("url_private_download"):
                     files.append(f)
+        if not rest and files_seen:
+            # a nudge where the gap is (Isaac, 2026-12-14: I read a file line, forgot this verb existed, and told Matt I
+            # couldn't see his image): the read says what it saw and how to fetch it
+            print(f"({files_seen} file{'s' if files_seen != 1 else ''} in this thread; `read {target} DIR` fetches {'them' if files_seen != 1 else 'it'} into a new directory, with my own token)")
         if rest:
             os.makedirs(rest)  # a new, empty directory: refuses one that exists
             for f in files:
