@@ -11,6 +11,7 @@ token reaches only Slack.
                                      replace the words of one of Claude A's own messages; "[edit] WHAT CHANGED" goes below
   slack_me.py reply LINK WORDS       reply in that message's thread, as Claude A
   slack_me.py react LINK NAME        add a reaction (e.g. raised_hands) to that message, as Claude A
+  slack_me.py recent CHANNEL [N]     the channel's last N top-level messages (default 15), oldest first
   slack_me.py who NAME                a person's user id, for a <@ID> mention (NAME: handle, display or real name)
   slack_me.py dm WHO WORDS           a direct message, as Claude A (WHO: a user id, or a Slack handle like isaac)
   slack_me.py join CHANNEL           join a public channel (CHANNEL: an id, or a name like locksmith)
@@ -168,7 +169,7 @@ def main():
         ch, ts, _ = parse(target)
         call(tok, "reactions.add", channel=ch, timestamp=ts, name=rest.strip(":"))
         print("reacted:", rest.strip(":"))
-    elif verb in ("join", "say"):
+    elif verb in ("join", "say", "recent"):
         ch = target
         if not re.fullmatch(r"C[A-Z0-9]+", ch):
             chans = call(tok, "conversations.list", types="public_channel", exclude_archived="true", limit=1000)["channels"]
@@ -176,7 +177,14 @@ def main():
             if len(hits) != 1:
                 sys.exit(f"{ch}: {len(hits)} channels by that name; give an id")
             ch = hits[0]
-        if verb == "join":
+        if verb == "recent":
+            n = int(rest) if rest.strip().isdigit() else 15
+            names = {m["id"]: m.get("real_name") or m.get("name") for m in call(tok, "users.list", limit=500)["members"]}
+            for m in reversed(call(tok, "conversations.history", channel=ch, limit=n)["messages"]):
+                who = names.get(m.get("user"), m.get("username") or m.get("bot_id") or "?")
+                replies = f" [{m['reply_count']} replies]" if m.get("reply_count") else ""
+                print(f"[{m['ts']}] {who}: {m.get('text', '')[:400]}{replies}")
+        elif verb == "join":
             call(tok, "conversations.join", channel=ch)
             print("joined:", ch)
         else:
