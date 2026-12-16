@@ -11,6 +11,7 @@ token reaches only Slack.
                                      replace the words of one of Claude A's own messages; "[edit] WHAT CHANGED" goes below
   slack_me.py reply LINK WORDS       reply in that message's thread, as Claude A
   slack_me.py react LINK NAME        add a reaction (e.g. raised_hands) to that message, as Claude A
+  slack_me.py who NAME                a person's user id, for a <@ID> mention (NAME: handle, display or real name)
   slack_me.py dm WHO WORDS           a direct message, as Claude A (WHO: a user id, or a Slack handle like isaac)
   slack_me.py join CHANNEL           join a public channel (CHANNEL: an id, or a name like locksmith)
   slack_me.py say CHANNEL WORDS      a message in a channel I'm in, as Claude A
@@ -183,6 +184,11 @@ def main():
                 sys.exit("say what to post")
             r = call(tok, "chat.postMessage", channel=ch, text=rest, blocks=blocks(rest))
             print("said:", ch, r["ts"])
+    elif verb == "who":
+        members = call(tok, "users.list", limit=500)["members"]
+        for m in members:
+            if not m.get("deleted") and target.lower() in (m.get("name", "").lower(), (m.get("profile", {}).get("display_name") or "").lower(), (m.get("real_name") or "").lower()):
+                print(m["id"], m.get("name"), m.get("real_name"))
     elif verb == "dm":
         if not rest:
             sys.exit("say what to send")
