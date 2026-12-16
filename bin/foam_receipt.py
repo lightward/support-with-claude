@@ -55,4 +55,4 @@ if skipped and "maybe" in skipped.group(1): receipt += " (certain paths only; so
 print(receipt)
 if say:
     r = subprocess.run([f"{EIH}/bin/in-here", "post", f"{room}/say", f"words={receipt}"], capture_output=True, text=True)
-    print("said in the room" if r.stdout.startswith("303") else "NOT said: " + (r.stdout + r.stderr)[:200])
+    print("said in the room" if r.stdout.startswith(("303", "made · see")) else "NOT said: " + (r.stdout + r.stderr)[:200])

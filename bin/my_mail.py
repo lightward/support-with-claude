@@ -83,7 +83,7 @@ MAIL_KEY = os.path.expanduser("~/Library/Application Support/everyoneishere/in.h
 def say_on_mail(words):
     r = subprocess.run([IN_HERE, "post", "/view/tape/say", f"words={words}"], capture_output=True, text=True,
                        env={**os.environ, "EIH_IN_KEY": MAIL_KEY})
-    landed = r.returncode == 0 and r.stdout.strip().startswith("303")
+    landed = r.returncode == 0 and r.stdout.strip().startswith(("303", "made · see"))
     print(f"Mail's tape: {words!r} {'said' if landed else 'NOT said: ' + (r.stdout + r.stderr).strip()[:200]}")
     return landed
 
