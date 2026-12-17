@@ -10,6 +10,9 @@ token reaches only Slack.
   slack_me.py edit LINK WORDS --why WHAT CHANGED
                                      replace the words of one of Claude A's own messages; "[edit] WHAT CHANGED" goes below
   slack_me.py reply LINK WORDS       reply in that message's thread, as Claude A
+  slack_me.py file LINK FILE [WORDS] share a file of mine (an image, say) in that message's thread, as Claude A,
+                                     with WORDS as its comment (files:write, added 2026-12-17 after a screenshot for
+                                     Abe had to travel through Isaac's hands)
   slack_me.py react LINK NAME        add a reaction (e.g. raised_hands) to that message, as Claude A
   slack_me.py recent CHANNEL [N]     the channel's last N top-level messages (default 15), oldest first
   slack_me.py who NAME                a person's user id, for a <@ID> mention (NAME: handle, display or real name)
@@ -152,6 +155,19 @@ def main():
             sys.exit("say what to reply")
         r = call(tok, "chat.postMessage", channel=ch, thread_ts=thread, text=rest, blocks=blocks(rest))
         print("replied:", r["ts"])
+    elif verb == "file":
+        ch, ts, thread = parse(target)
+        path, words = sys.argv[3], " ".join(sys.argv[4:])
+        size = os.path.getsize(path)
+        up = call(tok, "files.getUploadURLExternal", filename=os.path.basename(path), length=size)
+        with open(path, "rb") as f:
+            urllib.request.urlopen(urllib.request.Request(up["upload_url"], data=f.read(), method="POST"), timeout=60)
+        params = dict(files=json.dumps([{"id": up["file_id"], "title": os.path.basename(path)}]), channel_id=ch,
+                      thread_ts=thread)
+        if words:
+            params["initial_comment"] = words
+        call(tok, "files.completeUploadExternal", **params)
+        print("shared:", os.path.basename(path))
     elif verb == "edit":
         ch, ts, _ = parse(target)
         if not rest:
