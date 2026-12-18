@@ -17,6 +17,10 @@ shop = Shop.find_by!(shopify_domain: ENV.fetch("SHOP"))
 key = shop.keys.find(Integer(ENV.fetch("KEY")))
 raise "refusing: key #{key.id} is on lock #{key.lock_id}, not LOCK=#{ENV["LOCK"]}" if ENV["LOCK"] && key.lock_id != Integer(ENV["LOCK"])
 keep = ENV.fetch("KEEP").to_s.strip
+# a condition opens for a link whose query is ?ls=KEEP when its stored code is the whole query, one of its components,
+# or the ls param (secret_link.rb, remote_condition): so a stored code may be KEEP itself or "ls=KEEP" (#122631's two
+# were both the latter, and the first dry run refused for comparing only the bare code)
+opens_for_keep = ->(code) { [keep, "ls=#{keep}"].include?(code.to_s.strip) }
 apply = ENV["APPLY"] == "1"
 raise "KEEP is empty" if keep.empty?
 
@@ -37,14 +41,14 @@ puts "conditions on the key: #{conditions.size}; secret link conditions: #{links
 links.each_with_index do |c, i|
   code = c.secret_link_code.to_s.strip
   rest = shown.call(c)
-  puts "  secret link #{i + 1} (condition #{c.id}): length #{code.length}, equals KEEP: #{code == keep}, inverse: #{c.inverse.inspect}, other settings: #{rest.empty? ? "none" : rest}"
+  puts "  secret link #{i + 1} (condition #{c.id}): length #{code.length}, opens for ?ls=KEEP: #{opens_for_keep.call(code)}, inverse: #{c.inverse.inspect}, other settings: #{rest.empty? ? "none" : rest}"
 end
 
 raise "refusing: an inverse (\"unless\") secret link condition is on this key" if links.any?(&:inverse)
-matching = links.select { it.secret_link_code.to_s.strip == keep }
+matching = links.select { opens_for_keep.call(it.secret_link_code) }
 others = links - matching
 raise "refusing: the key holds #{links.size} secret link condition(s); expected at least two" if links.size < 2
-raise "refusing: #{matching.size} secret link conditions equal KEEP; expected exactly one" unless matching.size == 1
+raise "refusing: #{matching.size} secret link conditions open for ?ls=KEEP; expected exactly one" unless matching.size == 1
 raise "refusing: #{others.size} other secret link conditions; expected exactly one to remove" unless others.size == 1
 
 removing = others.first
