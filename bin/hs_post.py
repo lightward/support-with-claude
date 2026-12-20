@@ -96,6 +96,12 @@ if reply is not None:
     print(conv, f"scale: {ours} words to their {theirs}")
     if theirs and ours > max(80, 3 * theirs):
         print(f"   note: this reply is {ours} words to their {theirs}. Is that their scale? (A short message often wants a short answer.)")
+    # the customer's latest words, so the reply is checked against what they said last and not what I read last: on
+    # #122736 a "Nevermind I believe I have figured it out" sat below a `head` I'd trimmed with, and a draft answered a
+    # question she'd withdrawn (2026-12-20; Isaac's ingredient: patch the environment in the same breath, so it keeps it)
+    if said:
+        last = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", said.get("body") or "")).strip()
+        print(f"   their latest ({said.get('createdAt', '?')}): \"{' '.join(last.split()[:16])}{' …' if len(last.split()) > 16 else ''}\"")
 
 # the reply's skeleton: each block as its size and first few words, the way a hurried reader takes it in, the words
 # mostly out of view (Isaac, #120802: "if I squint, it looks like a thumbs-up email"; read it with the nouns taken out).
