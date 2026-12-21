@@ -1,0 +1,6 @@
+#!/bin/sh
+# gh as claude-lightward, my own GitHub machine account: everything I open,
+# comment, review or merge is on file as me. (Plain `gh` is Isaac's login.)
+GH_TOKEN=$(op read "op://Claude/2p5cbp6fwmbhgi42qnxc43rujm/token") || exit 1
+export GH_TOKEN
+exec gh "$@"
