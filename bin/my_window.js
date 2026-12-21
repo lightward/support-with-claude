@@ -38,7 +38,8 @@ const MASK = s => s.replace(/xox[a-z]?[.-][A-Za-z0-9.-]{10,}/g, "[token]").repla
       if ((await x.isVisible()) && ((await x.innerText()) || "").trim() === label) return x;
     throw new Error(`no visible control labelled "${label}"`);
   };
-  const field = async sel => { const h = await page.$(sel); if (!h) throw new Error(`no field matches ${sel}`); return h; };
+  // fields can sit in an iframe (Chase's sign-in does, 2026-12-21), so look through every frame; open shadow roots are pierced already
+  const field = async sel => { for (const f of page.frames()) { const h = await f.$(sel).catch(() => null); if (h) return h; } throw new Error(`no field matches ${sel}`); };
 
   if (verb === "open") { await page.goto(a, { timeout: 45000 }); await page.waitForTimeout(4000); }
   else if (verb === "press") { await (await byLabel(a)).evaluate(e => e.focus()); await page.keyboard.press("Enter"); await page.waitForTimeout(4000); }
