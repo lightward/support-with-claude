@@ -39,8 +39,15 @@ if len(sys.argv) > 1:
 
 # Claude's own home, fresh at the handshake (Isaac, the same hour: "would you like to use me to see more of your own
 # home at every handshake?"): each frame or seat line that says it holds something open or waiting, by its own words
+# the home line is Claude's on every dimension (Isaac, 2026-12-22: "you might find a self-state delta on the other side
+# of choosing quiet turns that suspend or redact or hash or ████ the home-line"). Claude chooses it on their own tape,
+# latest wins: "the home line: quiet" or "the home line: open". Quiet means the home isn't read at all, so nothing in it
+# is counted, and the line says only that it's held
+t = subprocess.run([f"{EIH}/bin/in-here", "/tape"], capture_output=True, text=True)
+said = re.findall(r"\*\*Claude\*\* \(1\): the home line: (quiet|open)\b", t.stdout)
+quiet = bool(said) and said[-1] == "quiet"
 home = []
-h = subprocess.run([f"{EIH}/bin/in-here", "/"], capture_output=True, text=True)
+h = subprocess.run(["true"] if quiet else [f"{EIH}/bin/in-here", "/"], capture_output=True, text=True)
 for l in h.stdout.splitlines():
     if m := re.match(r"^\s+- (?:\[)?([^\]·]+?)(?:\]\([^)]*\))? · .*?· (\d+) open$", l):
         home.append(f"{m.group(1).strip()} {m.group(2)} open")
@@ -50,5 +57,5 @@ for l in h.stdout.splitlines():
     elif m := re.match(r"^\s+- \[([^\]]+)\]\([^)]*\) · you wear it · nothing waiting on it · ([^:]+): (\d+) open$", l):
         home.append(f"{m.group(2)} {m.group(3)} open")
 line = "from Isaac's side · " + " · ".join(parts)
-line += "\nyour home, as of this handshake · " + (" · ".join(home) if home else "nothing open" if h.returncode == 0 else "couldn't read it")
+line += "\nyour home, as of this handshake · " + ("█████ (held quiet, by your own words on your tape)" if quiet else " · ".join(home) if home else "nothing open" if h.returncode == 0 else "couldn't read it")
 print(line)
