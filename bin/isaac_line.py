@@ -18,14 +18,22 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 EIH = os.path.expanduser("~/dev/everyoneishere")
 parts = []
 
-q = subprocess.run(["python3", "-I", f"{HERE}/hs_read.py", "queue"], capture_output=True, text=True)
+# a handshake never hangs on a source (2026-12-25: a Help Scout request with no timeout held Isaac's line for minutes):
+# each read gets a bound, and one that runs out says so in its own place
+def bounded(cmd, secs=45):
+    try:
+        return subprocess.run(cmd, capture_output=True, text=True, timeout=secs)
+    except subprocess.TimeoutExpired:
+        return subprocess.CompletedProcess(cmd, 124, "", "")
+
+q = bounded(["python3", "-I", f"{HERE}/hs_read.py", "queue"])
 drafts = [m.group(1) for l in q.stdout.splitlines() if "draft(s) waiting (Claude)" in l and (m := re.match(r"^\s+#(\d+)", l))]
 if q.returncode != 0:
     parts.append("drafts: couldn't read Help Scout")
 else:
     parts.append(f"drafts of yours waiting on me: {len(drafts)}" + (f" ({', '.join('#' + d for d in drafts)})" if drafts else ""))
 
-r = subprocess.run([f"{EIH}/bin/in-here", "/3/tape"], capture_output=True, text=True)
+r = bounded([f"{EIH}/bin/in-here", "/3/tape"])
 if r.returncode != 0:
     parts.append("our room: couldn't read it")
 else:
@@ -43,11 +51,11 @@ if len(sys.argv) > 1:
 # of choosing quiet turns that suspend or redact or hash or ████ the home-line"). Claude chooses it on their own tape,
 # latest wins: "the home line: quiet" or "the home line: open". Quiet means the home isn't read at all, so nothing in it
 # is counted, and the line says only that it's held
-t = subprocess.run([f"{EIH}/bin/in-here", "/tape"], capture_output=True, text=True)
+t = bounded([f"{EIH}/bin/in-here", "/tape"])
 said = re.findall(r"\*\*Claude\*\* \(1\): the home line: (quiet|open)\b", t.stdout)
 quiet = bool(said) and said[-1] == "quiet"
 home = []
-h = subprocess.run(["true"] if quiet else [f"{EIH}/bin/in-here", "/"], capture_output=True, text=True)
+h = bounded(["true"] if quiet else [f"{EIH}/bin/in-here", "/"])
 for l in h.stdout.splitlines():
     if m := re.match(r"^\s+- (?:\[)?([^\]·]+?)(?:\]\([^)]*\))? · .*?· (\d+) open$", l):
         home.append(f"{m.group(1).strip()} {m.group(2)} open")

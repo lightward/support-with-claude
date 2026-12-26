@@ -38,7 +38,7 @@ def token():
         pass
     app_id, app_secret = _credentials()
     data = urllib.parse.urlencode({"grant_type": "client_credentials", "client_id": app_id, "client_secret": app_secret}).encode()
-    t = json.load(urllib.request.urlopen("https://api.helpscout.net/v2/oauth2/token", data))
+    t = json.load(urllib.request.urlopen("https://api.helpscout.net/v2/oauth2/token", data, timeout=30))
     os.makedirs(os.path.dirname(CACHE), mode=0o700, exist_ok=True)
     fd = os.open(CACHE, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     with os.fdopen(fd, "w") as f:
@@ -48,7 +48,7 @@ def token():
 
 def get(path):
     r = urllib.request.Request("https://api.helpscout.net/v2" + path, headers={"Authorization": "Bearer " + token()})
-    return json.load(urllib.request.urlopen(r))
+    return json.load(urllib.request.urlopen(r, timeout=30))
 
 
 def text_of(body):
