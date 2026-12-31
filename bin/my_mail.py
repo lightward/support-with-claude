@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""My own mail (claude@lightward.com), read by me, synchronously, without anyone else's hands or screen.
+"""My own mail (Claude A), read by me, synchronously, without anyone else's hands or screen.
 
   python3 -I bin/my_mail.py list [N]     the inbox's newest N (default 15): id, when, from, subject, and how it's signed
   python3 -I bin/my_mail.py read ID      one message: its headers, how it's signed, and its text; then says

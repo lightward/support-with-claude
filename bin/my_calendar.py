@@ -84,8 +84,9 @@ def main(argv):
         try:
             items = events(tok, who, days)
             print(f"{who}, next {days} days, as shared with me: {len(items)} events")
+            me = call(tok, "/calendars/primary")["id"]  # whose answer to show: Google says whose grant this is
             for e in items:
-                show(e, "claude@lightward.com")
+                show(e, me)
         except urllib.error.HTTPError as err:
             if err.code not in (403, 404):
                 raise
