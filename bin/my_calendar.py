@@ -12,13 +12,15 @@ titles, who organized, which of my groups it came to, and my own answer; never d
 """
 import datetime as dt
 import json
+import os
 import subprocess
 import sys
 import urllib.error
 import urllib.parse
 import urllib.request
 
-ITEM = "op://Claude/lwplqf5glgv7lkunyasqb3izbu"
+ITEM = "pgy6tslasyqjtze26bw3yi3uma"  # in "Claude waking"; the original is lwplqf5glgv7lkunyasqb3izbu in the vault Claude
+OP_WAKING = os.path.join(os.path.dirname(os.path.realpath(__file__)), "op_waking")
 API = "https://www.googleapis.com/calendar/v3"
 # groups I'm a member of: an invitation to one reaches me as one of them, and that's part of the invitation's shape
 # (2026-12-07: Abe's sync came to core@, so I'm there as one of core, not picked out by name)
@@ -26,7 +28,7 @@ GROUPS = ["core@lightward.com"]
 
 
 def op(field):
-    return subprocess.run(["op", "read", f"{ITEM}/{field}"], capture_output=True, text=True, check=True).stdout.strip()
+    return subprocess.run([OP_WAKING, f"{ITEM}/{field}"], capture_output=True, text=True, check=True).stdout.strip()
 
 
 def token():
