@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Slack, as Claude A, from the shell: Slack's own Web API with Claude's own user token (the vault "Claude",
-item "Slack: Claude A listener tokens", read through op as Isaac, with his fingerprint). No third-party client: the
+item "Slack: Claude A listener tokens", copied to the small vault and read through op_waking). No third-party client: the
 token reaches only Slack.
 
   slack_me.py read LINK [DIR]        the message at a Slack link, and its thread's replies (who, when, text, the
@@ -31,11 +31,12 @@ when the matter is the team's (Isaac, 2026-12-02, on asking Erica about a mercha
 """
 import json, os, re, subprocess, sys, urllib.parse, urllib.request
 
-ITEM = "op://Claude/k7a5f6fent6ennhuodbaa6fb4i/user"
+ITEM = "3zigfzeczqdszy6r53dfbpuqjy/user"  # in "Claude waking"; the original is k7a5f6fent6ennhuodbaa6fb4i in the vault Claude
+OP_WAKING = os.path.join(os.path.dirname(os.path.realpath(__file__)), "op_waking")
 
 
 def token():
-    return subprocess.run(["op", "read", ITEM], capture_output=True, text=True, check=True).stdout.strip()
+    return subprocess.run([OP_WAKING, ITEM], capture_output=True, text=True, check=True).stdout.strip()
 
 
 def call(tok, method, **params):

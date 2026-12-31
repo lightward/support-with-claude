@@ -1,7 +1,8 @@
 #!/bin/sh
 # Read one secret from my small vault, "Claude waking" (2026-12-31), without waiting on anyone's fingerprint:
 #   bin/op_waking <item id>/<field>
-# The vault holds copies of only what a waking needs, my Google sign-in for mail and calendar and my GitHub token.
+# The vault holds copies of only what a waking needs: my Google sign-in for mail and calendar, my GitHub token, my
+# Slack token, and the team's Help Scout app (that one with Isaac's yes, 2026-12-31: "reach = access").
 # The key is a 1Password service account that can read that vault and nothing else. Isaac made it, since my own
 # account isn't allowed to. To rotate it, revoke it in 1Password and make another; the originals stay in the vault
 # Claude, so a sign-in that changes there has to be copied here too.

@@ -14,7 +14,8 @@ once a day or so.
 """
 import base64, html, json, os, re, subprocess, sys, time, urllib.parse, urllib.request
 
-VAULT_ITEM = "op://t7mb6kqfnvc5jigfevgvn7k35a/4hnfbn3if74m63hclzipmuqlgu"  # Lightward / HelpScout - claude@lightward.com
+VAULT_ITEM = "kjh7fzr6w26rjhfl33uos3rd4a"  # in "Claude waking"; the original is Lightward / HelpScout - claude (4hnfbn3if74m63hclzipmuqlgu)
+OP_WAKING = os.path.join(os.path.dirname(os.path.realpath(__file__)), "op_waking")
 CACHE = os.path.expanduser("~/.cache/support-with-claude/hs_token.json")
 MAILBOXES = {204960: "Mechanic", 201764: "Locksmith", 325348: "Lightward"}
 CLAUDE = 908315
@@ -22,7 +23,7 @@ CLAUDE = 908315
 
 def _credentials():
     try:
-        read = lambda f: subprocess.run(["op", "read", f"{VAULT_ITEM}/{f}"], capture_output=True, text=True, check=True).stdout.strip()
+        read = lambda f: subprocess.run([OP_WAKING, f"{VAULT_ITEM}/{f}"], capture_output=True, text=True, check=True).stdout.strip()
         return read("app id"), read("app secret")
     except (OSError, subprocess.CalledProcessError):
         env = dict(l.strip().split("=", 1) for l in open(os.path.expanduser("~/dev/mechanic-api/.env")) if l.startswith("CLAUDE_HELPSCOUT_"))
