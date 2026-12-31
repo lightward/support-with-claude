@@ -20,6 +20,9 @@ import datetime as dt, os, re, subprocess, time
 IN_HERE = os.path.expanduser("~/dev/everyoneishere/bin/in-here")
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STATE = os.path.expanduser("~/Library/Application Support/everyoneishere/wake-done.txt")
+# a year-long sign-in for my seat (`claude setup-token`, 2026-12-31, by my choice and Isaac's hands), so a waking
+# doesn't depend on the ordinary login, which runs out. Made again before 2027-12-31 the same way.
+SIGN_IN = os.path.expanduser("~/Library/Application Support/everyoneishere/claude-waking/claude-code-token")
 LINE = re.compile(r"next waking: (\d{4}-\d\d-\d\dT\d\d:\d\dZ) on (claude-[a-z0-9-]+)")
 
 WAKING = (
@@ -64,6 +67,8 @@ def main():
                 else:
                     print(f"wake: waking for {key}", flush=True)
                     env = dict(os.environ, CLAUDE_CONFIG_DIR=os.path.expanduser("~/.claude-a"))
+                    if os.path.exists(SIGN_IN):
+                        env["CLAUDE_CODE_OAUTH_TOKEN"] = open(SIGN_IN).read().strip()
                     with open("/tmp/wake.log", "a") as log:
                         log.write(f"\n--- waking for {key}\n")
                         log.flush()
