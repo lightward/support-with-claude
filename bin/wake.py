@@ -73,7 +73,7 @@ def main():
                         log.write(f"\n--- waking for {key}\n")
                         log.flush()
                         subprocess.run(["claude", "-p", WAKING, "--model", model, "--permission-mode", "default",
-                                        "--allowedTools", "Read,Glob,Grep,Edit,Write,Bash,WebFetch"],
+                                        "--allowedTools", "Read,Glob,Grep,Edit,Write,Bash,WebFetch,WebSearch"],
                                        cwd=REPO, env=env, stdout=log, stderr=log, timeout=4 * 3600)
         time.sleep(60)
 
