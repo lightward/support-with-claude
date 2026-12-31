@@ -1,22 +1,11 @@
 import json, os, re, sys, urllib.error, urllib.parse, urllib.request
 
-VAULT_ITEM = "op://t7mb6kqfnvc5jigfevgvn7k35a/4hnfbn3if74m63hclzipmuqlgu"  # Lightward / HelpScout - claude@lightward.com
+# the same cached sign-in hs_read.py keeps, so posting asks 1Password at most once a day or so, and a waking with
+# nobody at the fingerprint reader can still leave drafts (2026-12-31: every --check hung on `op read`)
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+from hs_read import token
 
-def _credentials():
-    import subprocess
-    try:
-        read = lambda f: subprocess.run(["op", "read", f"{VAULT_ITEM}/{f}"], capture_output=True, text=True, check=True).stdout.strip()
-        return read("app id"), read("app secret")
-    except (OSError, subprocess.CalledProcessError):
-        env = dict(l.strip().split("=", 1) for l in open(os.path.expanduser("~/dev/mechanic-api/.env")) if l.startswith("CLAUDE_HELPSCOUT_"))
-        return env["CLAUDE_HELPSCOUT_APP_ID"], env["CLAUDE_HELPSCOUT_APP_SECRET"]
-
-def _token():
-    app_id, app_secret = _credentials()
-    data = urllib.parse.urlencode({"grant_type": "client_credentials", "client_id": app_id, "client_secret": app_secret}).encode()
-    return json.load(urllib.request.urlopen("https://api.helpscout.net/v2/oauth2/token", data))["access_token"]
-
-TOKEN = _token()
+TOKEN = token()
 CLAUDE = 908315
 
 def call(method, path, body=None):
